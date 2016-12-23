@@ -1,7 +1,6 @@
 ## Features
 
-* launch a compilation/link/test phase with automatic handling of flags, downloads, ... in one line
-* automatic generation of the main function
+* launch a generation/compilation/link/test phase with automatic handling of flags, downloads, ... in one line. It's an encouragement to make test. You don't have to configure anything: you write your code, and `nsmake gtest my_test.cpp` will do the rest.
 * support for glob patterns (as e.g. `/**/...`)
 * automatic installation of missing tools
 
