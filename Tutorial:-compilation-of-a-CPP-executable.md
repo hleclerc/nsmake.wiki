@@ -1,33 +1,30 @@
-This section focuses on the C++ language but most of the information is valid for the other kind of compiled languages.
+This section focuses C and C++ languages but most of the information is valid for the other kind of compiled languages.
 
 Let us consider the following example:
 
 ```cpp
-// foo.cpp
+cat << 'EOF' > foo.cpp
 #include "bar.h"
 int main() {
     fun();
 }
-```
-
-```cpp
-// bar.h
+EOF
+cat << 'EOF' > bar.h
 #pragma once
 void fun();
-```
-
-```cpp
-// bar.cpp
+EOF
+cat << 'EOF' > bar.cpp
 void fun() {}
+EOF
 ```
 
-If in the command line, we type
+The command
 
 ```bash
-nsmake foo.cpp
+nsmake exe foo.cpp
 ```
 
-It will execute something like:
+will lead to the followind commands:
 
 ```bash
 g++ -c -o nsmake/build/bar_GHACFECCGGFDGGHA.o bar.cpp
@@ -35,6 +32,9 @@ g++ -c -o nsmake/build/foo_AAAEDGEGFHEHBBAA.o foo.cpp
 g++ -o nsmake/build/CECEGFEDFEGCEGCF.exe nsmake/build/foo_AAAEDGEGFHEHBBAA.o nsmake/build/bar_GHACFECCGGFDGGHA.o
 nsmake/build/CECEGFEDFEGCEGCF.exe
 ```
+
+
+(it it's the )
 
 `nsmake` works by "missions" and the default mission for a `.cpp` file is to make an executable (with the dependencies) and run it (by default, if works the same for javascript, python, etc...). "Missions" can be specified using the `-m` flag (`-m help` for a list of possible missions, for instance `-m clean` to clean the `build` and `cmd` dirs) and cover a variety of tasks (creation of a library, minification, run the tests, ...), that can be extended.
 
