@@ -1,7 +1,7 @@
 # Tutorials
 
 * [compilation of a generic web application](https://github.com/hleclerc/nsmake/wiki/Tutorial:-compilation-of-a-generic-web-application)
-* [compilation of a C++ executable](https://github.com/hleclerc/nsmake/wiki/Tutorial:-compilation-of-a-CPP-executable.md)
+* [compilation of a C++ executable](https://github.com/hleclerc/nsmake/wiki/Tutorial:-compilation-of-a-CPP-executable)
 
 # Current implementations and limitations by language
 
