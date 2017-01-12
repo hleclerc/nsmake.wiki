@@ -5,15 +5,14 @@ This section focuses C and C++ languages but most of the information is valid fo
 - [A simple executable](#a-simple-executable)
 - [External libraries](#external-libraries)
     - [Example](#example)
-    - [How it works](#how-it-works)
+    - [Where is the information ?](#where-is-the-information-)
 - [Flags](#flags)
     - [Cmd line](#cmd-line)
     - [Sources](#sources)
-        - [Example](#example)
-        - [Current flags](#current-flags)
 - [Code generation](#code-generation)
     - [Generated files](#generated-files)
     - [NSMAKE_CMD/NSMAKE_RUN (preprocessing code generation)](#nsmake_cmdnsmake_run-preprocessing-code-generation)
+- [Follow up](#follow-up)
 
 <!-- /TOC -->
 
@@ -21,20 +20,26 @@ This section focuses C and C++ languages but most of the information is valid fo
 
 Let us consider the following example:
 
-```cpp
-cat << 'EOF' > foo.cpp
+```c
+// cat << '// EOF' > foo.cpp
 #include "bar.h"
 int main() {
     fun();
 }
-EOF
-cat << 'EOF' > bar.h
+// EOF
+```
+
+```c
+// cat << '// EOF' > bar.h
 #pragma once
 void fun();
-EOF
-cat << 'EOF' > bar.cpp
+// EOF
+```
+
+```c
+// cat << '// EOF' > bar.cpp
 void fun() {}
-EOF
+// EOF
 ```
 
 The command
@@ -51,11 +56,11 @@ g++ -o ~/.nsmake/build/bar.o -c bar.cpp
 g++ -o foo ~/.nsmake/build/foo.o ~/.nsmake/build/bar.o
 ```
 
-(if it's the first time nsmake is run, you will also see the compilation of the services for C/C++ parsing)
+> If it's the first nsmake run, you will also see the commands for the compilation of the services needed for C++ parsing
 
-`nsmake` works by "missions". Here `exe` means "make an executable" (with the dependencies). The mission `run` makes the same thing, and run the resulting executable (in this case, forcing the output name is not needed). To build a library, you can use the mission `lib`, etc... To get a list of current mission types, you can type `nsmake --help`. To get help on a particular mission (specific arguments, ...), `nsmake $mission --help`.
+As one can see, the dependencies of `foo.cpp` are automatically added (it was not necessary to create a file to specify that the symbols of `bar.cpp` are needed). Besides, build names are "secured": cohabitation of several versions of an output file is possible (e.g. for different levels of debugging, optimization, etc...).
 
-As one can see, the dependencies of `foo.cpp` are automatically added (it was not necessary to create a file to specify that the symbols of `bar.cpp` are needed). Moreover, build names are "secured": cohabitation between several versions (e.g. for different levels of debugging, optimization, etc...) of an output file is possible.
+`nsmake` works by "missions". `exe` means "make an executable" (with the dependencies). The mission `run` makes the same thing and then run the resulting executable (in this case, specifying/forcing the output name is not necessary). To build a library, you can use the mission `lib`, and so on... To get a list of current mission types, you can type `nsmake --help`. To get help on a particular mission (specific arguments, ...): `nsmake $mission --help`.
 
 # External libraries
 
@@ -63,14 +68,14 @@ As one can see, the dependencies of `foo.cpp` are automatically added (it was no
 
 With
 
-```cpp
-cat << 'EOF' > baz.cpp
+```c
+// cat << 'EOF' > baz.cpp
 #include <json/json.h>
 int main() {
     Json::Value val( Json::objectValue );
     val[ "smurf" ] = 17;
 }
-EOF
+// EOF
 ```
 
 the command
@@ -87,11 +92,11 @@ g++ -o ~/.nsmake/build/baz.exe ~/.nsmake/build/baz.o -ljsoncpp
 ./baz.exe
 ```
 
-If `jsoncpp` was not installed, nsmake will try to do it as root/admin. If you refuse, nsmake will try to install it locally, with the dependencies. Remark: global option `--no-root` allows to automatically refuse root/admin installations.
+> If `jsoncpp` was not installed, nsmake will first try to do it as root or admin. If refused, nsmake will then install it locally (of course with the needed dependencies). Remark: global option `--no-root` allows to automatically refuse root/admin installations.
 
-## How it works
+## Where is the information ?
 
-During parsing, nsmake looks if includes are repertoried in `[$nsmake_install_dir,$cwd/nsmake]/rules/cpp/*.yaml`. Content of these files are like:
+During parsing, nsmake looks if requirements are repertoried in `[$nsmake_install_dir,$cwd/nsmake]/rules/cpp/*.yaml`. Content of these files are like:
 
 ```yaml
 includes: [ libbreak/smurf.h ] # list of triggering includes
@@ -118,29 +123,27 @@ load_sets: # all load_sets are tested, until one is working
               make install"
 ```
 
-Remark: `load_sets` is used only if nsmake does not find the include if the filesystem. `flag_sets` is used in all the case (notably to find the include, if there are some `include_paths` in it).
+Remark: `load_sets` is used only if nsmake does not find the include if the filesystem. On the contrary, `flag_sets` is used in all the case (notably to find the include, if there are some `include_paths` in it).
 
-This is the preferred way of dealing with libraries: it allows decluttering of the sources, automatic download, and something between fast and zero configuration for libraries.
+This is the preferred way of dealing with libraries: it allows decluttering of the sources, automatic download, and something between fast and zero configuration for the libraries.
 
-These rules (the `.yaml` files) are maintained by the community. **Contributions are very welcome**. Please do not hesitate to send a pull request or a mail to add or correct this stuff !
+These rules (the `.yaml` files) are maintained by the community. **Contributions are very welcome**. Please do not hesitate to send a pull request or a mail to add content !!
 
 # Flags
 
-Compilation and link flags can also be specified manually. They can be global or defined for a sub-tree.
+Compilation and link flags can also be specified manually. They can be globally or locally or defined (for a sub-tree).
 
 ## Cmd line
 
-For instance, `nsmake run -O3 xyz.cpp` will set optimization level at 3 by default. As can be seen using `nsmake --help`, some compilation and link flags are taken into account natively by nsmake. Specific flags can be passed directly using `--cpp-flag`/`--c-flag`/`--ld-flag`/... they are followed by *uri encoded* list of flags, separated by spaces. For instance `nsmake run --cpp-flag -fprofile-generate --ld-flag "--a-flag uri%20encoded%20stuff"` will send `-fprofile-generate` to the compiler and `["--a-flag", "uri encoded stuff"]` to the linker.
+For instance, `nsmake run -O3 xyz.cpp` will set optimization level at 3 by default. As shown by `nsmake --help`, some compilation and link flags are natively taken into account by nsmake. Specific flags can be passed directly using `--cpp-flag`/`--c-flag`/`--ld-flag`/... they are followed by *uri encoded* list of flags, separated by spaces. For instance `nsmake run --cpp-flag -fprofile-generate --ld-flag "--a-flag uri%20encoded%20stuff"` will send `-fprofile-generate` to the compiler and `["--a-flag", "uri encoded stuff"]` to the linker.
+
+> Uri encoding can be obtained using `encodeURIComponent` under a `node` prompt (or inside the console of a web browser).
 
 ## Sources
 
-Flags can also be specified in sources. The parser of nsmake is fully conformant, meaning that you can use `#ifdef`, `#include MACRO`, `#if` (e.g. with defined POSIX/...)etc... for conditionnal configuration.
+Flags can also be specified in sources, via comments beginning with `//// nsmake `. The preprocessor of nsmake is fully conformant (does the same work than gcc or clang preprocessors), meaning that you can use `#ifdef`, `#include MACRO`, `#if` (e.g. with defined POSIX/...) and so on... to get conditionnal configurations.
 
-Flags are preceded by `//// nsmake`.
-
-### Example
-
-In
+In the following example:
 
 ```cpp
 #if defined __GNUC__
@@ -150,15 +153,11 @@ In
 //// nsmake global inc_path ../my_lib
 ```
 
-Gnu compilers (gcc/clang/...) will use the `-Wextra` flag.
+* gnu compilers will have a `-Wextra` flag (the `cpp_flag` line).
+* `../foo_impl.cpp` will be compiled and linker to the target (the `obj_name` line). It could have been in any language supported by nsmake for compilation. In general, `obj_name` can be used when information in the source tree is not complete enough for nsmake (if there's no rule to find needed objects automatically).
+* a new include path will be added (for all the subsequent compilations). `inc_path` act as the `-I` flag. In the non-global case (no `global` keyword), the include path is added only for the subtree starting from the current file.
 
-`obj_name` means that we need the symbol from the file given in arg (in any language supported by nsmake for compilation). `obj_name` can be used when information in the source tree (e.g. a `.cpp` aside an included `.h`) is not complete enough for nsmake (if there's no rule to find `obj_name` automatically).
-
-`inc_path` act as the `-I` flag. As every `//// nsmake` flags, it can be `global` or not. In this case, the include path will be added for the current file, and for the files that will be read after this one.
-
-### Current flags
-
-Here is a list of current nsmake flags supported in C/C++/Cuda source code:
+Here is a list of current nsmake flags supported in C/C++/Cuda/... source code:
 * alias: add an internal symbolic link (see [Code generation](#code-generation) below).
 * inc_path: add an include path.
 * cpp_flag: add a flag for the compiler.
@@ -171,23 +170,28 @@ Here is a list of current nsmake flags supported in C/C++/Cuda source code:
 
 # Code generation
 
-There are several ways to generate and include code with nsmake. By default (i.e. without any plugin), there are rules to generate files named like `($prg $arg0 $arg1 ...).$ext`, and to replace `NSMAKE_CMD(...)` and `NSMAKE_RUN(...)` during preprocessing using generated code.
+There are several ways to generate and include code with nsmake. By default, there is a rule for files name like `($prg $arg0 $arg1 ...).$ext`. Additionally, the nsmake preprocessor looks for `NSMAKE_CMD(...)` and `NSMAKE_RUN(...)` instruction in the sources, for "inline" substitutions.
+
+> The rules presented here defined by default. It is of course possible to add new ways to generate code, notably using [nsmake plugins](Nsmake-plugins.md).
 
 ## Generated files
 
 With
 
-```cpp
-cat << 'EOF' > foo.cpp
+```c
+// cat << '// EOF' > foo.cpp
 #include "(my_date.js 'my_val').h"
 #include <iostream>
 int main() {
     std::cout << my_val << std::endl;
 }
-EOF
-cat << 'EOF' > my_date.js
+// EOF
+```
+
+```js
+// cat << '// EOF' > my_date.js
 process.stdout.write( `const char *${ process.argv[ 2 ] } = "${ Date() }";` );
-EOF
+// EOF
 ```
 
 ```bash
@@ -227,19 +231,19 @@ The parameters of `NSMAKE_CMD` are:
 
 In this simple example:
 
-```cpp
+```c
 int a[] = NSMAKE_CMD( "process.stdout.write( `{${ [...Array( 10 ).keys()].map( x => x*x ) }}` )", ".js", 10 );
 ```
 
 the code seen by the compiler will be
 
-```cpp
+```c
 int a[] = {0,1,4,9,16,25,36,49,64,81};
 ```
 
 By the way, it can also be used in macros. For example, with:
 
-```cpp
+```c
 #define GOOGLE_COORDS( LOCATION ) NSMAKE_CMD( \
     "import json, sys, urllib.parse, urllib.request\n" \
     "url = 'http://maps.google.com/maps/api/geocode/json?address=' + urllib.parse.quote( '" LOCATION "' ) + '&sensor=false'\n" \
@@ -255,7 +259,7 @@ double d[] = GOOGLE_COORDS( "Pouzioux" );
 
 the compiler will see:
 
-```cpp
+```c
 double c[] = { 2.3522219, 48.856614 };
 double d[] = { 0.273656, 46.607186 };
 ```
@@ -264,8 +268,8 @@ double d[] = { 0.273656, 46.607186 };
 
 Example: with
 
-```cpp
-cat << 'EOF' > hexa_corr.cpp
+```c
+// cat << '// EOF' > hexa_corr.cpp
 #include <iostream>
 #include <vector>
 int main( int argc, char ** argv ) {
@@ -278,17 +282,25 @@ int main( int argc, char ** argv ) {
         std::cout << v[ i ] << ",";
     std::cout << "}";
 }
-EOF
+// EOF
 ```
 
-```cpp
+and a file containing
+
+```c
 int hexa_corr[] = NSMAKE_RUN( "hexa_corr.cpp", -1 );
 ```
 
 the compiler will see
 
-```cpp
+```c
 int hexa_corr[] = {-1,-1...,-1,0,1,...}; // ascii -> numeric value
 ```
 
-Of course, in all the cases (`NSMAKE_CMD` or `NSMAKE_RUN`), nsmake will run the scripts only if necessary, and takes care of the dependencies.
+Of course, in all the cases (`NSMAKE_CMD` or `NSMAKE_RUN`), nsmake will run the scripts only if necessary, and takes care of the dependencies...
+
+# Follow up
+
+Here is some explanations about [how to test your code with gtest (google test) and nmake](Testing-your-C---code-with-gtest-(google-test).md).
+
+
