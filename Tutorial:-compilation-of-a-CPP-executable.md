@@ -12,6 +12,8 @@ This section focuses C and C++ languages but most of the information is valid fo
         - [Example](#example)
         - [Current flags](#current-flags)
 - [Code generation](#code-generation)
+    - [Generated files](#generated-files)
+    - [NSMAKE_CMD/NSMAKE_RUN (preprocessing code generation)](#nsmake_cmdnsmake_run-preprocessing-code-generation)
 
 <!-- /TOC -->
 
@@ -212,25 +214,32 @@ EOF
 
 For more information (syntax, recursive code generation, ...), please look in [information on generic file generation](Generic-file-generation)
 
-## NSMAKE_CMD/NSMAKE_RUN (preprocessing code generation)
+##  NSMAKE_CMD/NSMAKE_RUN (preprocessing code generation)
 
-and we assume that we have a `foo.gen.h.$lang` file, it will be executed with `foo.gen.h arg1 arg2` as arguments (enabling reuse of the same script for different targets).
+It is also possible to include generated code without having to create separated files.
 
-Nsmake tests all the needed files to see if they result from code generation. For instance, when it parses a `.cpp` file and finds that this one needs a `foo.h`, it looks if there's a `foo.h.in.py`, a `foo.h.in.cpp`, and so on.... `foo.h.in.xyz` will of course has the priority other a potentially existing `foo.h`. This works of course with all the kinds of files (`.cpp`, ...), included or not.
+`NSMAKE_CMD( PROG, LANG, ... )` and `NSMAKE_RUN( SRC, ... )` allows for arbitrary compile time substitutions directly into the sources.
 
-For code generation, Nsmake solves the following challenges:
-* content of generated file can not be considered as prior information. It notably means that the dependencies must be dynamic (cannot be fully known after a first pass) and that content parsing can be interrupted (e.g. if a file needs the content of a generated header, one must interrupt the parsing to generate the file(s) and then it can be resumed).
-* nsmake takes care of external modifications. For instance, if a human modifies a generated file (well this is quite frequent notably if after an error a compiler points to generated stuff), nsmake will never overwrite it (unless if use of the `-f` flag), stopping the build if the file is a dependency.
+The parameters of `NSMAKE_CMD` are:
+* the content of a program that will output the code in standard output
+* an extension (`.cpp`, `.py`, `.js`, ...) to describe the program type. If not specified, nsmake assumes that it is in the same language than the surrogate source.
+* optional arguments to be passed to the executable.
 
-It is possible to include generated code without having to create separated files.
-
-`NSMAKE_CMD( PROG, LANG, ... )` allows for arbitrary compile time substitutions. It takes as parameters the content of a program to generate the code, and optionally, an extension (`.cpp`, `.py`, `.js`, ...) to specify the language and arguments that will be passed to the executable. The extension is optional: if `PROG` is specified without quote, nsmake assumes that it is in the same language than the surrogate source and do not expect a `LANG` argument. `NSMAKE_CMD` will execute the program with a redirected `stdout`.
-
-For example, with
+In this simple example:
 
 ```cpp
-// foo.cpp
+int a[] = NSMAKE_CMD( "process.stdout.write( `{${ [...Array( 10 ).keys()].map( x => x*x ) }}` )", ".js", 10 );
+```
 
+the code seen by the compiler will be
+
+```cpp
+int a[] = {0,1,4,9,16,25,36,49,64,81};
+```
+
+By the way, it can also be used in macros. For example, with:
+
+```cpp
 #define GOOGLE_COORDS( LOCATION ) NSMAKE_CMD( \
     "import json, sys, urllib.parse, urllib.request\n" \
     "url = 'http://maps.google.com/maps/api/geocode/json?address=' + urllib.parse.quote( '" LOCATION "' ) + '&sensor=false'\n" \
@@ -240,36 +249,46 @@ For example, with
     ".py" \
 )
 
-double coords[] = GOOGLE_COORDS( "Paris, France" );
+double c[] = GOOGLE_COORDS( "Paris, France" );
+double d[] = GOOGLE_COORDS( "Pouzioux" );
 ```
 
-nsmake will output a copy of `foo.cpp` in the build dir, with `GOOGLE_COORDS( "Paris, France" )` substituted by `{ 2.3522219, 48.856614 }`.
-
-Of course, nsmake will run the scripts only if necessary, and takes care of the dependencies. For instance, if there is a modification in `urllib/parse.py`, nsmake will consider that the `GOOGLE_COORDS` script will have to be executed again...
-
-`NSMAKE_RUN( FILE, ... )` pursue the same goal than `NSMAKE_CMD` excepted that it takes a file as parameter (that will be compiled/executed by nsmake) + optional additional arguments.
-
-For example:
+the compiler will see:
 
 ```cpp
-// hexa_corr.cpp
-#include <fstream>
+double c[] = { 2.3522219, 48.856614 };
+double d[] = { 0.273656, 46.607186 };
+```
+
+`NSMAKE_RUN( FILE, ... )` pursue the same goal than `NSMAKE_CMD` excepted that the file parameter must be a source file (actually a nsmake target), to be compiled and executed to produce the wanted output.
+
+Example: with
+
+```cpp
+cat << 'EOF' > hexa_corr.cpp
+#include <iostream>
 #include <vector>
-int main( int argc, char * * argv ) {
-    std::vector<int> v( 256, atoi( argv[ 2 ] ) );
+int main( int argc, char ** argv ) {
+    std::vector<int> v( 256, atoi( argv[ 1 ] ) );
     for( int i = 0; i < 10; ++i ) v[ '0' + i ] = i;
     for( int i = 0; i <  6; ++i ) v[ 'a' + i ] = 10 + i;
     for( int i = 0; i <  6; ++i ) v[ 'A' + i ] = 10 + i;
-    std::ofstream f( argv[ 1 ] );
-    f << "{";
+    std::cout << "{";
     for( int i = 0; i < v.size(); ++i )
-        f << v[ i ] << ",";
-    f << "}";
+        std::cout << v[ i ] << ",";
+    std::cout << "}";
 }
+EOF
 ```
 
 ```cpp
-int hexa_corr[] = NSMAKE_RUN( "hexa_corr.cpp", -1 /*default value*/ );
+int hexa_corr[] = NSMAKE_RUN( "hexa_corr.cpp", -1 );
 ```
 
-Of course, the script can be in any language (`.cpp`, `.coffee`, `.py`, ...), provided that it is supported by nsmake (for the `run` "mission").
+the compiler will see
+
+```cpp
+int hexa_corr[] = {-1,-1...,-1,0,1,...}; // ascii -> numeric value
+```
+
+Of course, in all the cases (`NSMAKE_CMD` or `NSMAKE_RUN`), nsmake will run the scripts only if necessary, and takes care of the dependencies.
