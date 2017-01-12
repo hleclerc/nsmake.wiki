@@ -172,7 +172,7 @@ Here is a list of current nsmake flags supported in C/C++/Cuda/... source code:
 
 There are several ways to generate and include code with nsmake. By default, there is a rule for files name like `($prg $arg0 $arg1 ...).$ext`. Additionally, the nsmake preprocessor looks for `NSMAKE_CMD(...)` and `NSMAKE_RUN(...)` instruction in the sources, for "inline" substitutions.
 
-> The rules presented here defined by default. It is of course possible to add new ways to generate code, notably using [nsmake plugins](Nsmake-plugins.md).
+> The rules presented here defined by default. It is of course possible to add new ways to generate code, notably using [nsmake plugins](Nsmake-plugins).
 
 ## Generated files
 
@@ -301,6 +301,6 @@ Of course, in all the cases (`NSMAKE_CMD` or `NSMAKE_RUN`), nsmake will run the 
 
 # Follow up
 
-Here is some explanations about [how to test your code with gtest (google test) and nmake](Testing-your-C---code-with-gtest-(google-test).md).
+Here is some explanations about [how to test your code with gtest (google test) and nmake](Testing-your-C---code-with-gtest-(google-test)).
 
 
