@@ -301,6 +301,6 @@ Of course, in all the cases (`NSMAKE_CMD` or `NSMAKE_RUN`), nsmake will run the 
 
 # Follow up
 
-Here is some explanations about [how to test your code with gtest (google test) and nmake](Testing-your-C---code-with-gtest-(google-test)).
+Here is some explanations about [how to test your code with gtest (google test) and nsmake](Testing-your-C---code-with-gtest-(google-test)).
 
 
