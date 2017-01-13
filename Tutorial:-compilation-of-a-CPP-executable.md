@@ -20,26 +20,23 @@ This section focuses C and C++ languages but most of the information is valid fo
 
 Let us consider the following example:
 
+** ./foo.cpp **
 ```c
-// cat << '// EOF' > foo.cpp
 #include "bar.h"
 int main() {
     fun();
 }
-// EOF
 ```
 
+** ./bar.h **
 ```c
-// cat << '// EOF' > bar.h
 #pragma once
 void fun();
-// EOF
 ```
 
+** ./bar.cpp **
 ```c
-// cat << '// EOF' > bar.cpp
 void fun() {}
-// EOF
 ```
 
 The command
@@ -68,14 +65,13 @@ As one can see, the dependencies of `foo.cpp` are automatically added (it was no
 
 With
 
+** ./baz.cpp **
 ```c
-// cat << 'EOF' > baz.cpp
 #include <json/json.h>
 int main() {
     Json::Value val( Json::objectValue );
     val[ "smurf" ] = 17;
 }
-// EOF
 ```
 
 the command
@@ -178,20 +174,18 @@ There are several ways to generate and include code with nsmake. By default, the
 
 With
 
+** ./foo.cpp **
 ```c
-// cat << '// EOF' > foo.cpp
 #include "(my_date.js 'my_val').h"
 #include <iostream>
 int main() {
     std::cout << my_val << std::endl;
 }
-// EOF
 ```
 
+** ./my_date.js **
 ```js
-// cat << '// EOF' > my_date.js
 process.stdout.write( `const char *${ process.argv[ 2 ] } = "${ Date() }";` );
-// EOF
 ```
 
 ```bash
@@ -204,16 +198,17 @@ Additionally, if the first argument is between quotes, nsmake will consider that
 
 Complex code generation procedure may lead to very long filenames. To handle this, it is possible to use "aliases", which can be considered as internal symbolic links. Example:
 
+** ./foo.cpp **
 ```cpp
-cat << 'EOF' > foo.cpp
 //// nsmake alias zipped.h (char_repr.js 'fooz' ('bzip2 -c $@' '.sh' foo.cpp)).h
 #include "zipped.h"
 // -> fooz contains a representation of bzipped foo.txt
-EOF
-cat << 'EOF' > my_date.js
+```
+
+** ./my_date.js **
+```javascript
 const fs = require( "fs" );
 process.stdout.write( `const unsigned char ${ process.argv[ 2 ] }[] = {${ fs.readFileSync( process.argv[ 3 ] ).toJSON().data }};` );
-EOF
 ```
 
 For more information (syntax, recursive code generation, ...), please look in [information on generic file generation](Generic-file-generation)
@@ -268,8 +263,8 @@ double d[] = { 0.273656, 46.607186 };
 
 Example: with
 
+** ./hexa_corr.cpp **
 ```c
-// cat << '// EOF' > hexa_corr.cpp
 #include <iostream>
 #include <vector>
 int main( int argc, char ** argv ) {
@@ -282,7 +277,6 @@ int main( int argc, char ** argv ) {
         std::cout << v[ i ] << ",";
     std::cout << "}";
 }
-// EOF
 ```
 
 and a file containing
