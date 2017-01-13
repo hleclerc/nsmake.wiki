@@ -11,7 +11,7 @@ This section focuses C and C++ languages but most of the information is valid fo
     - [Sources](#sources)
 - [Code generation](#code-generation)
     - [Generated files](#generated-files)
-    - [NSMAKE_CMD/NSMAKE_RUN (preprocessing code generation)](#nsmake_cmdnsmake_run-preprocessing-code-generation)
+    - [Inline code generation (NSMAKE_CMD/NSMAKE_RUN)](#inline-code-generation-nsmake_cmdnsmake_run)
 - [Follow up](#follow-up)
 
 <!-- /TOC -->
@@ -20,7 +20,7 @@ This section focuses C and C++ languages but most of the information is valid fo
 
 Let us consider the following example:
 
-** ./foo.cpp **
+**./foo.cpp**
 ```c
 #include "bar.h"
 int main() {
@@ -28,13 +28,13 @@ int main() {
 }
 ```
 
-** ./bar.h **
+**./bar.h**
 ```c
 #pragma once
 void fun();
 ```
 
-** ./bar.cpp **
+**./bar.cpp**
 ```c
 void fun() {}
 ```
@@ -65,7 +65,7 @@ As one can see, the dependencies of `foo.cpp` are automatically added (it was no
 
 With
 
-** ./baz.cpp **
+**./baz.cpp**
 ```c
 #include <json/json.h>
 int main() {
@@ -133,7 +133,7 @@ Compilation and link flags can also be specified manually. They can be globally 
 
 For instance, `nsmake run -O3 xyz.cpp` will set optimization level at 3 by default. As shown by `nsmake --help`, some compilation and link flags are natively taken into account by nsmake. Specific flags can be passed directly using `--cpp-flag`/`--c-flag`/`--ld-flag`/... they are followed by *uri encoded* list of flags, separated by spaces. For instance `nsmake run --cpp-flag -fprofile-generate --ld-flag "--a-flag uri%20encoded%20stuff"` will send `-fprofile-generate` to the compiler and `["--a-flag", "uri encoded stuff"]` to the linker.
 
-> Uri encoding can be obtained using `encodeURIComponent` under a `node` prompt (or inside the console of a web browser).
+> Uri encoding can be obtained using the function `encodeURIComponent` under a `node` prompt (or inside the console of a web browser).
 
 ## Sources
 
@@ -166,7 +166,7 @@ Here is a list of current nsmake flags supported in C/C++/Cuda/... source code:
 
 # Code generation
 
-There are several ways to generate and include code with nsmake. By default, there is a rule for files name like `($prg $arg0 $arg1 ...).$ext`. Additionally, the nsmake preprocessor looks for `NSMAKE_CMD(...)` and `NSMAKE_RUN(...)` instruction in the sources, for "inline" substitutions.
+There are several ways to generate and include code with nsmake. By default, there is a rule for files named like `($prg $arg0 $arg1 ...)$ext`. Additionally, the nsmake preprocessor looks for `NSMAKE_CMD(...)` and `NSMAKE_RUN(...)` instruction in the sources, for "inline" substitutions.
 
 > The rules presented here defined by default. It is of course possible to add new ways to generate code, notably using [nsmake plugins](Nsmake-plugins).
 
@@ -174,7 +174,7 @@ There are several ways to generate and include code with nsmake. By default, the
 
 With
 
-** ./foo.cpp **
+**./foo.cpp**
 ```c
 #include "(my_date.js 'my_val').h"
 #include <iostream>
@@ -183,7 +183,7 @@ int main() {
 }
 ```
 
-** ./my_date.js **
+**./my_date.js**
 ```js
 process.stdout.write( `const char *${ process.argv[ 2 ] } = "${ Date() }";` );
 ```
@@ -192,28 +192,28 @@ process.stdout.write( `const char *${ process.argv[ 2 ] } = "${ Date() }";` );
 nsmake run foo.cpp
 ```
 
-will generate `(my_date.js 'my_val').h` with the compilation date. The generator follows quasi-lisp syntax: first argument is an uri-encoding of the file to be compiled and executed (it can be in any language supported by nsmake). The following arguments are used for the execution. Simple or double quoted arguments are passed directly. Not quoted arguments are considered as uri-encoded "targets" (found using "generators" of nsmake, including of course the "identity" generator which simply looks in the filesystem of the client). It allows to correctly register the dependencies, and use recursively generated files.
+will generate `(my_date.js 'my_val').h` with the compilation date. The generator follows quasi-lisp syntax: first argument is an uri-encoding of the file to be compiled and executed (it can be in any language supported by nsmake). The following arguments are used for the execution. Simple or double quoted arguments are passed directly. Not quoted arguments are considered as uri-encoded "targets" (found using "generators" of nsmake, including of course the "identity" generator which simply looks in the filesystem of the client). It a target starts with a `#`, nsmake will take a look in `$nsmake_install_dir/rules/gen/` (feel free to explore this directory, and to make pull request to add features). It allows to correctly register the dependencies, and use recursively generated files.
 
 Additionally, if the first argument is between quotes, nsmake will consider that it is the script content. In this case the second argument must the extension for the corresponding script.
 
 Complex code generation procedure may lead to very long filenames. To handle this, it is possible to use "aliases", which can be considered as internal symbolic links. Example:
 
-** ./foo.cpp **
+**./foo.cpp**
 ```cpp
 //// nsmake alias zipped.h (char_repr.js 'fooz' ('bzip2 -c $@' '.sh' foo.cpp)).h
 #include "zipped.h"
 // -> fooz contains a representation of bzipped foo.txt
 ```
 
-** ./my_date.js **
+**./char_repr.js**
 ```javascript
 const fs = require( "fs" );
 process.stdout.write( `const unsigned char ${ process.argv[ 2 ] }[] = {${ fs.readFileSync( process.argv[ 3 ] ).toJSON().data }};` );
 ```
 
-For more information (syntax, recursive code generation, ...), please look in [information on generic file generation](Generic-file-generation)
+For more general information (syntax, recursive code generation, ...), there's a wiki entry for [information on `(...)` file generation](Generic-file-generation).
 
-##  NSMAKE_CMD/NSMAKE_RUN (preprocessing code generation)
+## Inline code generation (NSMAKE_CMD/NSMAKE_RUN)
 
 It is also possible to include generated code without having to create separated files.
 
@@ -263,7 +263,7 @@ double d[] = { 0.273656, 46.607186 };
 
 Example: with
 
-** ./hexa_corr.cpp **
+**./hexa_corr.cpp**
 ```c
 #include <iostream>
 #include <vector>

@@ -1,10 +1,12 @@
-By default in nsmake, there's a generic rule considering that files like `(...).$ext` are to be generated. `(` and `)` are important: they trigger the generator.
+By default in nsmake, there's a generic rule considering that files like `(...).$ext` are to be generated (`(` and `)` are important).
 
-This construction enables recursivity and clear argument specification: excepted if arguments are quoted (single or double), they are considered as nsmake targets. It means that it is possible to use output of generated code to generate code, and so on recursively for any number of argument.
+This construction enables recursivity and clear argument specification: excepted if arguments are quoted (single or double), they are considered as nsmake targets. It means that it is possible to use output of generated code to generate code, and so on recursively, for any number of argument.
 
 Additionally, if the first argument is between quotes, nsmake will consider that it is the script content (not a filename). In this case the second argument must the extension for the corresponding script.
 
 Moreover, targets (non-quoted arguments) are systematically uri-encoded (`decodeURIComponent` in javascript).
+
+If targets start with with a `#`, nsmake will take a look in `$nsmake_install_dir/rules/gen/` to find the file.
 
 # Some example
 
@@ -36,6 +38,11 @@ Moreover, targets (non-quoted arguments) are systematically uri-encoded (`decode
 * Inline script using sh:
 ```sh
 ('bzip2 -c $@' '.sh' foo.dat).bin
+```
+
+* Using a script in `$nsmake_install_dir/rules/gen/` (exports base64-uri version of image modified by `convert`):
+```sh
+(#img_to_js.js foo.png "--resizes=64,32,16" "--blurs=,10x10").js
 ```
 
 # Aliases

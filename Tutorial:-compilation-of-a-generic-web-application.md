@@ -13,7 +13,7 @@ In this tutorial, we are going to create a javascript application for the web. W
     - [Conditionnal importation](#conditionnal-importation)
 - [Preprocessor](#preprocessor)
     - [Generated files (filters)](#generated-files-filters)
-    - [Inline generated code (NSMAKE_RUN, NSMAKE_CMD)](#inline-generated-code-nsmake_run-nsmake_cmd)
+    - [Inline code generation (NSMAKE_RUN, NSMAKE_CMD)](#inline-code-generation-nsmake_run-nsmake_cmd)
     - [Preprocessing directives](#preprocessing-directives)
 - [Transpilation](#transpilation)
     - [Babel](#babel)
@@ -128,9 +128,46 @@ var smurf = require("smurf");
 
 ## Generated files (filters)
 
-TODO.....
+When nsmake looks for a requirement, it looks in the filesystem, but before that, it looks if the files can be generated. It basically applies for generation from languages like typescript, coffeescript, etc... and for rules defined in plugins. Moreover there's a predefined rule for files named like `($prg $arg0 $arg1 ...)$ext`, where `$prg` is a program or the name of a program (in any language), `$arg.` are the arguments passed as `argv`, and `$ext` is the output file extension.
 
-## Inline generated code (NSMAKE_RUN, NSMAKE_CMD)
+`$prg` and `$arg.` are Uri-encoded (can be obtained via `encodeURIComponent` in a node console). If arguments are quoted (single or double), they are passed directly as strings. If `$prg` is quoted, nsmake consider that it represents the content of the program. In this case, `$prg` must be followed by a string with the extension of the generated source file (e.g. `".js"`, `'.sh'`, ...).
+
+If `$prg` and `$arg.` are not quoted, they are considered as nsmake targets (i.e. a file in the filesystem, or something nsmake can generate). Thus, we may have recursive code generation, with an arbitrary number, clear positionning and proper dependency tracking of the arguments. Moreover, a value starting with `#` refers to a file stored in `$nsmake_install_dir/rules/gen/` (feel free to explore the directory, and feel free to make pull requests to add stuff in it :) ). 
+
+Besides, to simplify the generated filenames, one can use the `//// nsmake alias $src $dst` directive. It adds an kind of "internal symbolic link".
+
+Let's take some examples:
+* Creation of base64 encoded versions of image(s), with variants (and proper dependency tracking):
+
+```javascript
+//// nsmake alias foo.js (#img_to_js.js foo.png "--resizes=64,32,16" "--blurs=,10x10").js
+const foo = require( './foo' );
+document.write( `<img src='${ foo.resize_16__blur_10x10 }'/>` );
+document.write( `<img src='${ foo.resize_32__blur_10x10 }'/>` );
+document.write( `<img src='${ foo.resize_64__blur_10x10 }'/>` );
+document.write( `<img src='${ foo.resize_16 }'/>` );
+document.write( `<img src='${ foo.resize_32 }'/>` );
+document.write( `<img src='${ foo.resize_64 }'/>` );
+```
+
+* Recursivity, with an inline script (here, a shell script, used by `#export.js` which "`module.exports`" the content)
+
+```javascript
+require( './(#export.js ("sed s/a/b/" ".sh" foo.dat))' );
+```
+
+* Use of webpack filters (with automatic downloading, ...):
+
+```javascript
+require( './(#wp.js json-loader pouet.json)' );
+```
+
+* ...
+
+
+For more general information, there's a wiki entry for [information on `(...)` file generation](Generic-file-generation).
+
+## Inline code generation (NSMAKE_RUN, NSMAKE_CMD)
 
 TODO.....
 
