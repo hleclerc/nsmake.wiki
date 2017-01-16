@@ -7,6 +7,9 @@ In this tutorial, we are going to create a javascript application for the web. W
 - [Table Of Contents](#table-of-contents)
 - [Packing and creation of an html file](#packing-and-creation-of-an-html-file)
 - [Libraries](#libraries)
+- [Css](#css)
+    - [Link](#link)
+    - [Insertion](#insertion)
 - [Importing](#importing)
     - [External ressources](#external-ressources)
     - [Local modules](#local-modules)
@@ -29,7 +32,7 @@ In this tutorial, we are going to create a javascript application for the web. W
 
 Let us consider the following example:
 
-** ./a.js **
+**./a.js**
 ```js
 document.write( "test app" );
 ```
@@ -44,15 +47,15 @@ will create `dist/a.js` (concatenation of the js content) and `dist/a.html` (ent
 
 > `dist` is the default distribution directory. It can be changed using the flag `--dist-dir`. It is also possible to specify the name of the ouput files using the `-o` flag, with paths separated by `,`, in any order. For instance `nsmake html -o ep.js,index.html a.js` will set the output names to `ep.js` and`index.html`.
 
-> Alternatively, if you want only the js file, you can use the `concat` or `min` missions. Besides, if you want the js file to be minified with the `html` mission, you can use the `--min` flag.
+> Alternatively, if you want only the js file, you can use the `concat` or `min` missions. Remark: if you want the js file to be minified with the `html` mission, you can use the `--min` flag (as explained in `nsmake --help html`).
 
-> If the goal is to run the generated code with node, you can simply use the `run` mission (see `nsmake --help` for a full list of missions).
+> If the goal is to run the generated code with nodejs, you can use the `run` mission (see `nsmake --help` for a full list of missions).
 
 # Libraries
 
 Let's take an example from [material-ui](https://github.com/callemall/material-ui):
 
-** ./b.jsx **
+**./b.jsx**
 ```jsx
 //// nsmake html_content <div id='app'/>
 import React from 'react';
@@ -72,7 +75,7 @@ ReactDOM.render(
 );
 ```
 
-** ./MyAwesomeReactComponent.jsx **
+**./MyAwesomeReactComponent.jsx**
 ```js
 import React from 'react';
 import RaisedButton from 'material-ui/RaisedButton';
@@ -93,6 +96,30 @@ nsmake html b.jsx
 > If react or material-ui is not installed, nsmake does it automatically for you.
 
 The line `//// nsmake html_content <div id='app'/>` was understood as "add `<div id='app'/>` in the body of the html file". It was added in a file generated from the default html template (which of course can be changed). See [complete list of inline nsmake commands](#complete-list-of-inline-nsmake-commands) for more details.
+
+# Css
+
+## Link
+
+`//// nsmake css` enable to add a link to css module for the `html` mission. For instance:
+
+**./a.js**
+```js
+//// nsmake css my_style.css
+document.write( "test app" );
+```
+
+**./my_style.css**
+```sass
+body {
+    background: cyan;
+}
+```
+
+## Insertion
+
+TODO...............
+
 
 # Importing
 
@@ -162,7 +189,7 @@ require( './(#export.js ("sed s/a/b/" ".sh" foo.dat))' );
 require( './(#wp.js "json-loader" pouet.json)' );
 ```
 
-> For now, the webpack interface is far to offer a complete API. If you have specific needs, let us know, to discuss about how to handle that.
+> For now, the webpack interface is far to offer a complete API. If you have specific needs, let us know, we will discuss about how to handle that.
 
 * ...
 
@@ -181,87 +208,34 @@ The parameters of `NSMAKE_CMD` are:
 
 Here are some examples:
 
-* Get the compilation date inside a script, using a shell command:
+* Use of a shell command (to get the compilation date inside a script):
 
 ```javascript
-const comp_data = NSMAKE_CMD( `echo '"'$(date)'"'`, ".sh" );
+const comp_date = NSMAKE_CMD( `echo '"'$( date )'"'`, ".sh" );
 ```
 
-* Use of a script to replace the name of a place by its coordinates (using google maps):
+* use of a inline javascript program without the quotes to do the same thing (quotes are interesting mainly to avoid error message from the IDE, but if the syntax is conformant, they can be removed):
 
-```
-```
-
-```c
-int a[] = NSMAKE_RUN( "", "Paris" );
+```javascript
+const comp_date = NSMAKE_CMD( process.stdout.write(`"${ new Date }"`), ".js" );
 ```
 
-* Use of a define for arguments
+* Use of a script to get at compile time a md5 sum for a directory:
 
-the code seen by the compiler will be
-
-```c
-int a[] = {0,1,4,9,16,25,36,49,64,81};
+```javascript
+const ms = NSMAKE_RUN( "get_md5_rec.js", "my_dir" );
 ```
 
-By the way, it can also be used in macros. For example, with:
+with **./get_md5_rec.js**:
+```javascript
+const fsp = require('fs-promise'), list = require('list-dir'), path = require('path'), md5 = require('md5');
 
-```c
-#define GOOGLE_COORDS( LOCATION ) NSMAKE_CMD( \
-    "import json, sys, urllib.parse, urllib.request\n" \
-    "url = 'http://maps.google.com/maps/api/geocode/json?address=' + urllib.parse.quote( '" LOCATION "' ) + '&sensor=false'\n" \
-    "ans = json.loads( urllib.request.urlopen( url ).read().decode( 'UTF-8' ) )\n" \
-    "crd = ans['results'][ 0 ]['geometry']['location']\n" \
-    "print( '{ ' + str( crd['lng'] ) + ', ' + str( crd['lat'] ) + ' }' )\n", \
-    ".py" \
-)
-
-double c[] = GOOGLE_COORDS( "Paris, France" );
-double d[] = GOOGLE_COORDS( "Pouzioux" );
+list( process.argv[ 2 ] ).then( files =>
+    Promise.all( files.map( file => fsp.readFile( path.join( process.argv[ 2 ], file ), { encoding:'utf8' } ) ) )
+).then( (data) => 
+    process.stdout.write( '"' + md5( data.reduce( ( p, n ) => p + n, "" ) ) + '"' )
+);
 ```
-
-the compiler will see:
-
-```c
-double c[] = { 2.3522219, 48.856614 };
-double d[] = { 0.273656, 46.607186 };
-```
-
-`NSMAKE_RUN( FILE, ... )` pursue the same goal than `NSMAKE_CMD` excepted that the file parameter must be a source file (actually a nsmake target), to be compiled and executed to produce the wanted output.
-
-Example: with
-
-**./hexa_corr.cpp**
-```c
-#include <iostream>
-#include <vector>
-int main( int argc, char ** argv ) {
-    std::vector<int> v( 256, atoi( argv[ 1 ] ) );
-    for( int i = 0; i < 10; ++i ) v[ '0' + i ] = i;
-    for( int i = 0; i <  6; ++i ) v[ 'a' + i ] = 10 + i;
-    for( int i = 0; i <  6; ++i ) v[ 'A' + i ] = 10 + i;
-    std::cout << "{";
-    for( int i = 0; i < v.size(); ++i )
-        std::cout << v[ i ] << ",";
-    std::cout << "}";
-}
-```
-
-and a file containing
-
-```c
-int hexa_corr[] = NSMAKE_RUN( "hexa_corr.cpp", -1 );
-```
-
-the compiler will see
-
-```c
-int hexa_corr[] = {-1,-1...,-1,0,1,...}; // ascii -> numeric value
-```
-
-Of course, in all the cases (`NSMAKE_CMD` or `NSMAKE_RUN`), nsmake will run the scripts only if necessary, and takes care of the dependencies...
-
-
 
 ## Preprocessing directives
 
@@ -307,12 +281,13 @@ TODO.....
 
 Here is a list of "`//// nsmake `" commands (to be added in the sources):
 * `ext_lib require_name url namespace_in_url`: the content of the requirement `require_name` is provided by `url` under the name `namespace_in_url`.
+* `css name`: add a link to some css content.
 * `need_hmr`: enforce the use of Hot Module Reload. Usefull notably when HMR is *needed* to run the file.
 * `alias dst src`: create an internal symbolic link (`dst` file is provided by `src`). Usefull notably for code generation when filenames are long and win to be factored.
 * `trans script_name.js`: add an arbitrary transform to the current file. The js file (which can come from )
 * `html_content ...`: add `...` in the body of the generated html file.
 * `html_template name.html`: template used for html generation. Substituted variables are:
-  * `$HEAD_DECLARATIONS`: content that must be in the head of the html document (css links, ...),
+  * `$HEAD`: content that must be in the head of the html document (css links, ...),
   * `$HTML_CONTENT`: content of `//// nsmake html_content` line,
   * `$SCRIPTS`: links to all the needed scripts (generated files, external libs, ...).
 * `define var`: declare `var` for the nsmake preprocessor.

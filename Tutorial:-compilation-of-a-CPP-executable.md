@@ -1,4 +1,4 @@
-This section focuses C and C++ languages but most of the information is valid for other compiled languages taken into account by nsmake.
+This section focuses C and C++ languages but most of the information is valid for other compiled languages (supported by nsmake).
 
 <!-- TOC -->
 
