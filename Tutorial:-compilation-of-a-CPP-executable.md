@@ -291,7 +291,7 @@ the compiler will see
 int hexa_corr[] = {-1,-1...,-1,0,1,...}; // ascii -> numeric value
 ```
 
-Of course, in all the cases (`NSMAKE_CMD` or `NSMAKE_RUN`), nsmake will run the scripts only if necessary, and takes care of the dependencies...
+Of course, in all the cases (`NSMAKE_CMD` or `NSMAKE_RUN`), nsmake will run the scripts only if necessary, and takes care of the dependencies.
 
 # Follow up
 

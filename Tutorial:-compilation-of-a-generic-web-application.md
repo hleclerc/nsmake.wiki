@@ -156,24 +156,132 @@ document.write( `<img src='${ foo.resize_64 }'/>` );
 require( './(#export.js ("sed s/a/b/" ".sh" foo.dat))' );
 ```
 
-* Use of webpack filters (with automatic downloading, ...):
+* Use of webpack filters:
 
 ```javascript
-require( './(#wp.js json-loader pouet.json)' );
+require( './(#wp.js "json-loader" pouet.json)' );
 ```
 
-* ...
+> For now, the webpack interface is far to offer a complete API. If you have specific needs, let us know, to discuss about how to handle that.
 
+* ...
 
 For more general information, there's a wiki entry for [information on `(...)` file generation](Generic-file-generation).
 
 ## Inline code generation (NSMAKE_RUN, NSMAKE_CMD)
 
-TODO.....
+It is also possible to include generated code, without having to create separated files: `NSMAKE_CMD( PROG, LANG, ... )` and `NSMAKE_RUN( SRC, ... )` allows for arbitrary compile time substitutions directly into the sources.
+
+The parameters of `NSMAKE_CMD` are:
+* the content of a program that will output the code in standard output
+* an extension (`.cpp`, `.py`, `.js`, ...) to describe the program type. If not specified, nsmake assumes that it is in the same language than the surrogate source.
+* optional arguments to be passed to the executable.
+
+`NSMAKE_RUN` works as `NSMAKE_CMD` excepted that the first argument must be the name of a script (not the script content). For `NSMAKE_RUN`, the script name is directly followed by the optionnal arguments (no need to specify the type, it is already defined by the extension in the script name).
+
+Here are some examples:
+
+* Get the compilation date inside a script, using a shell command:
+
+```javascript
+const comp_data = NSMAKE_CMD( `echo '"'$(date)'"'`, ".sh" );
+```
+
+* Use of a script to replace the name of a place by its coordinates (using google maps):
+
+```
+```
+
+```c
+int a[] = NSMAKE_RUN( "", "Paris" );
+```
+
+* Use of a define for arguments
+
+the code seen by the compiler will be
+
+```c
+int a[] = {0,1,4,9,16,25,36,49,64,81};
+```
+
+By the way, it can also be used in macros. For example, with:
+
+```c
+#define GOOGLE_COORDS( LOCATION ) NSMAKE_CMD( \
+    "import json, sys, urllib.parse, urllib.request\n" \
+    "url = 'http://maps.google.com/maps/api/geocode/json?address=' + urllib.parse.quote( '" LOCATION "' ) + '&sensor=false'\n" \
+    "ans = json.loads( urllib.request.urlopen( url ).read().decode( 'UTF-8' ) )\n" \
+    "crd = ans['results'][ 0 ]['geometry']['location']\n" \
+    "print( '{ ' + str( crd['lng'] ) + ', ' + str( crd['lat'] ) + ' }' )\n", \
+    ".py" \
+)
+
+double c[] = GOOGLE_COORDS( "Paris, France" );
+double d[] = GOOGLE_COORDS( "Pouzioux" );
+```
+
+the compiler will see:
+
+```c
+double c[] = { 2.3522219, 48.856614 };
+double d[] = { 0.273656, 46.607186 };
+```
+
+`NSMAKE_RUN( FILE, ... )` pursue the same goal than `NSMAKE_CMD` excepted that the file parameter must be a source file (actually a nsmake target), to be compiled and executed to produce the wanted output.
+
+Example: with
+
+**./hexa_corr.cpp**
+```c
+#include <iostream>
+#include <vector>
+int main( int argc, char ** argv ) {
+    std::vector<int> v( 256, atoi( argv[ 1 ] ) );
+    for( int i = 0; i < 10; ++i ) v[ '0' + i ] = i;
+    for( int i = 0; i <  6; ++i ) v[ 'a' + i ] = 10 + i;
+    for( int i = 0; i <  6; ++i ) v[ 'A' + i ] = 10 + i;
+    std::cout << "{";
+    for( int i = 0; i < v.size(); ++i )
+        std::cout << v[ i ] << ",";
+    std::cout << "}";
+}
+```
+
+and a file containing
+
+```c
+int hexa_corr[] = NSMAKE_RUN( "hexa_corr.cpp", -1 );
+```
+
+the compiler will see
+
+```c
+int hexa_corr[] = {-1,-1...,-1,0,1,...}; // ascii -> numeric value
+```
+
+Of course, in all the cases (`NSMAKE_CMD` or `NSMAKE_RUN`), nsmake will run the scripts only if necessary, and takes care of the dependencies...
+
+
 
 ## Preprocessing directives
 
-TODO.....
+Nsmake comes with a preprocessor, working via `//// nsmake` or `/*** nsmake ... */` commands:
+* `define var` declares `var` for the nsmake preprocessor.
+* `ifndef var` cuts the following content until the next `/... nsmake endif` if var is defined in the nsmake preprocessor.
+* `ifdef var` cuts the following content until a `/... nsmake endif` if var is not defined in the nsmake preprocessor.
+* `endif` ends an `ifndef` or `ifdef` block
+
+Additionnaly, `-Dxyz` in the command line allows to add `xyz` in defined variables.
+
+For instance, if we want to exclude code if not in debug mode (actived for instance via `-DDEBUG` in the command line):
+
+```javascript
+//// nsmake ifdef DEBUG
+print_some_stuff();
+//// nsmake endif
+```
+
+Nsmake predefine some variables. For instance `NSMAKE_JS_ENV_IS_browser` is defined if targetting browsers, `NSMAKE_JS_ENV_IS_nodejs` is defined if targetting nodejs, ...
 
 # Transpilation
 
