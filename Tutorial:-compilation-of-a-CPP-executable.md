@@ -48,16 +48,19 @@ nsmake exe -o foo foo.cpp
 will lead to an output like:
 
 ```bash
+# (compilation of nsmake microservices for C++ if not already done)
 g++ -o ~/.nsmake/build/foo.o -c foo.cpp
 g++ -o ~/.nsmake/build/bar.o -c bar.cpp
 g++ -o foo ~/.nsmake/build/foo.o ~/.nsmake/build/bar.o
 ```
 
-> If it's the first nsmake run, you will also see the commands for the compilation of the services needed for C++ parsing
+As one can see, the dependencies of `foo.cpp` are automatically added (it was not necessary to create a file to specify that the symbols of `bar.cpp` are needed).
 
-As one can see, the dependencies of `foo.cpp` are automatically added (it was not necessary to create a file to specify that the symbols of `bar.cpp` are needed). Besides, build names are "secured": cohabitation of several versions of an output file is possible (e.g. for different levels of debugging, optimization, etc...).
+Besides, build names are *secured*: cohabitation of several versions of an output file is possible, e.g. for different levels of debugging, optimization...
 
-`nsmake` works by "missions". `exe` means "make an executable" (with the dependencies). The mission `run` makes the same thing and then run the resulting executable (in this case, specifying/forcing the output name is not necessary). To build a library, you can use the mission `lib`, and so on... To get a list of current mission types, you can type `nsmake --help`. To get help on a particular mission (specific arguments, ...): `nsmake $mission --help`.
+> `nsmake` works by *missions*. Mission `exe` means "make an executable". For instance, the mission `run` makes the same thing and then run the resulting executable. Of course in this case, specifying/forcing the output name is not necessary.
+
+> To build a library, you can use the mission `lib`, and so on... To get a list of current mission types, you can type `nsmake --help`. To get help on a particular mission: `nsmake $mission --help`.
 
 # External libraries
 
