@@ -51,4 +51,4 @@ Finally, if targets start with with a `#`, nsmake will take a look in `$nsmake_i
 
 Sources in languages supported by nsmake may contain `nsmake alias` commands. They allow to add "internal symbolic links" which is convenient for large file names (and factorization).
 
-For instance, in C/C++/Js/Ts, one can use `//// nsmake alias dst src`. For language with `#` comments (e.g. coffeescript) it will word with `### nsmake alias dst src ###`.
+For instance, in C, C++, Js or Ts, one can use `//// nsmake alias dst src`. For language with `#` comments (e.g. coffeescript) it will work with `### nsmake alias dst src ###`.
