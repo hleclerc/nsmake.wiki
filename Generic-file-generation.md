@@ -1,21 +1,23 @@
-By default in nsmake, there's a generic rule considering that files like `(...).$ext` are to be generated (`(` and `)` are important).
+By default in nsmake, there's a generic rule considering that files named as `(...).$ext` are to be generated (with a `(` at the beginning and a `)` before the extension).
 
-This construction enables recursivity and clear argument specification: excepted if arguments are quoted (single or double), they are considered as nsmake targets. It means that it is possible to use output of generated code to generate code, and so on recursively, for any number of argument.
+This construction enables recursivity and clear argument specification: excepted if arguments are quoted (single or double quote), they are considered as nsmake targets. It means that it is possible to use output of generated code to generate code, and so on recursively, for any number of argument.
 
-Additionally, if the first argument is between quotes, nsmake will consider that it is the script content (not a filename). In this case the second argument must the extension for the corresponding script.
+Additionally, if the first argument is between quotes, nsmake will consider that it is directly the script content (not a file name). In this case the second argument must be the extension for the corresponding script (example: '.js', '.sh', ...).
 
-Moreover, targets (non-quoted arguments) are systematically uri-encoded (`decodeURIComponent` in javascript).
+Moreover, all arguments are systematically uri-encoded (`decodeURIComponent` in javascript) to avoid generated files with '/' in the names or so.
 
-If targets start with with a `#`, nsmake will take a look in `$nsmake_install_dir/rules/gen/` to find the file.
+Don't forget that `//// nsmake alias name.ext (xyz ...).abc` enable to make internal symbolic links: it enable to use `require('name.ext')`, `#include "name.ext"`, ... and it avoids ending up with complex file names in source directories.
 
-# Some example
+Finally, if targets start with with a `#`, nsmake will take a look in `$nsmake_install_dir/rules/gen/` to find the file. This directory contains scripts for common tasks (and everybody is encouraged to add stuff in it and make pull requests).
+
+# Some examples
 
 * Generation using a script in the same directory, with a string argument:
 ```sh
 (foo.js 'bar').baz
 ```
 
-* Same thing using a script in the parent directory:
+* Same thing using a script in the parent directory (uri encoded):
 ```sh
 (..%2Ffoo.js 'bar').baz
 ```
@@ -41,7 +43,7 @@ If targets start with with a `#`, nsmake will take a look in `$nsmake_install_di
 ```
 
 * Using a script in `$nsmake_install_dir/rules/gen/` (exports base64-uri version of image modified by `convert`):
-```sh
+```
 (#img_to_js.js foo.png "--resizes=64,32,16" "--blurs=,10x10").js
 ```
 
