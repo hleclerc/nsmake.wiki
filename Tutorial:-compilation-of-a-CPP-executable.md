@@ -95,7 +95,7 @@ g++ -o ~/.nsmake/build/baz.exe ~/.nsmake/build/baz.o -ljsoncpp
 
 ## Where is the information ?
 
-During parsing, nsmake looks if requirements are repertoried in `[$nsmake_install_dir,$cwd/nsmake]/rules/cpp/*.yaml`. Content of these files are like:
+During parsing, nsmake looks if requirements are repertoried in `[$nsmake_install_dir,$cwd/nsmake,$HOME/.nsmake]/rules/cpp/*.yaml`. Content of these files are like:
 
 ```yaml
 includes: [ libbreak/smurf.h ] # list of triggering includes
